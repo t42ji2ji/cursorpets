@@ -162,7 +162,7 @@ function choose(id, says = true) {
   root.style.setProperty('--wall', pet.wall);
   root.style.setProperty('--floor', pet.floor);
   for (const b of document.querySelectorAll('.shelf button')) b.setAttribute('aria-pressed', b.dataset.pet === id);
-  store.set('pet', id);
+  if (says) store.set('chosen', id);
   const wear = (cell, then) => {
     const img = new Image();
     img.src = `${cell.path}/${id}.webp`;
@@ -200,7 +200,7 @@ function tidy() {
   for (const m of hero.querySelectorAll('mark')) { m.classList.remove('on'); m.style.removeProperty('--picked'); }
   for (const e of hero.querySelectorAll('.on,.gone,.full')) e.classList.remove('on', 'gone', 'full');
   held.textContent = ''; held.className = 'held'; arrow.classList.remove('down');
-  delete $('folder').dataset.n;
+  delete $('folder').dataset.n; $('desk').classList.remove('has');
 }
 // Everything in the play happens over some time. Whoever starts a new one leaves the old behind.
 const during = (s, f = () => {}) => { const mineOwn = act; return new Promise(done => tweens.push({ t: 0, s, f, done, act: mineOwn })); };
@@ -240,7 +240,7 @@ async function play() {
     // and has a break. So does the pet.
     pick.classList.remove('gone'); delete $('folder').dataset.n;
     const d = box($('desk'));
-    await go({ x: d.x + d.w * (innerWidth > 860 ? .47 : .3), y: d.y + d.h * (innerWidth > 860 ? .62 : .84) }, .2);
+    await go({ x: d.x + d.w * (innerWidth > 860 ? .47 : .66), y: d.y + d.h * (innerWidth > 860 ? .56 : .62) }, .2);
     await during(7.4); big.say('z z z', 2200); await during(2.600);
   }
 }
@@ -258,7 +258,7 @@ if (touch) small.el.style.position = 'absolute';
 const over = () => client && !calm && !!document.elementFromPoint(client.x, client.y)?.closest('.hero');
 let first = null;  // a page that opens under a resting pointer is told so at once, which is not a move yet
 addEventListener('pointermove', e => { if (touch || e.pointerType === 'touch') return; first ??= { x: e.clientX, y: e.clientY }; if (!client && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 4) return; client = spot = { x: e.clientX, y: e.clientY }; if (!small.pos) small.pos = small.beside(client, root.clientWidth); take(over()); show(); }, { passive: true });
-addEventListener('scroll', () => { if (client && !touch) take(over()); }, { passive: true });
+addEventListener('scroll', () => { $('down').classList.toggle('off', scrollY > 60); if (client && !touch) take(over()); }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { if (!touch) { client = null; take(false); } });
 addEventListener('pointerdown', e => {
   if (touch || e.pointerType === 'touch') return;
@@ -276,13 +276,21 @@ if (touch) addEventListener('click', e => {
 // The things on the desktop can be used: pictures go into the folder, a click on the folder gives them back, windows move, and OK means a break.
 const desk = $('desk'), folder = $('folder');
 let grip = null, home = 0;
-const count = () => { const n = desk.querySelectorAll('.gone').length; n ? folder.dataset.n = n : delete folder.dataset.n; };
+const count = () => { const n = desk.querySelectorAll('.gone').length; n ? folder.dataset.n = n : delete folder.dataset.n; desk.classList.toggle('has', n > 0); };
 desk.addEventListener('dragstart', e => e.preventDefault());
+desk.addEventListener('contextmenu', e => e.preventDefault());
+// A finger that moves at once wants to scroll. One that rests for a moment has taken hold.
+let wait = null;
+const forget = () => { clearTimeout(wait?.timer); wait = null; };
+desk.addEventListener('touchmove', e => { if (grip) e.preventDefault(); }, { passive: false });
 desk.addEventListener('pointerdown', e => {
-  if (calm || e.button) return;
   const thing = e.target.closest('.file-p,.doc,.bar,#ok,#folder');
-  if (!thing) return;
-  e.preventDefault();
+  if (calm || e.button || !thing) return;
+  if (e.pointerType === 'touch') { forget(); wait = { e, thing, timer: setTimeout(() => { wait = null; grab(e, thing); }, 170) }; }
+  else { e.preventDefault(); grab(e, thing); }
+});
+addEventListener('pointermove', e => { if (wait && Math.hypot(e.clientX - wait.e.clientX, e.clientY - wait.e.clientY) > 8) forget(); }, { passive: true });
+function grab(e, thing) {
   clearTimeout(home);
   client = { x: e.clientX, y: e.clientY };
   take(true);
@@ -290,7 +298,7 @@ desk.addEventListener('pointerdown', e => {
   grip = { thing, id: e.pointerId, x: e.clientX, y: e.clientY, far: false };
   if (thing.id === 'ok') thing.classList.add('on');
   if (thing.matches('.bar')) { const m = new DOMMatrix(getComputedStyle(thing.parentElement).transform); Object.assign(grip, { dx: m.e, dy: m.f, box: box(thing.parentElement) }); }
-});
+}
 addEventListener('pointermove', e => {
   if (!grip || e.pointerId !== grip.id) return;
   client = { x: e.clientX, y: e.clientY };
@@ -310,6 +318,7 @@ addEventListener('pointermove', e => {
 }, { passive: true });
 const near = e => { const r = folder.getBoundingClientRect(), m = 26; return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m; };
 function drop(e) {
+  if (wait) { const w = wait; forget(); if (e.type === 'pointerup') grab(w.e, w.thing); }  // a tap
   if (!grip || e.pointerId !== grip.id) return;
   const { thing, far } = grip;
   grip = null;
@@ -361,8 +370,8 @@ function step(now) {
     small.step(dt, goal);
   }
 }
-const saved = store.get('pet');
-choose(pets[saved] ? saved : 'wuzu-tiger', false);
+const saved = store.get('chosen');  // only what somebody picked, never the one they were given
+choose(pets[saved] ? saved : 'wuzu', false);
 function begin() {
   const d = box($('desk'));
   Object.assign(tip, { x: d.x + d.w * .47, y: d.y + d.h * .5 });
