@@ -29,14 +29,20 @@
     <a class="pill small" href="#download"><span class="zh">下載</span><span class="en">Download</span></a>
   </nav>
   <div class="say">
-    <h1><span class="zh">你的游標，<br>不再是一個人。</span><span class="en">Your cursor<br>has company now.</span></h1>
+    <h1><span class="zh">你的<mark>游標</mark>，<br>不再是一個人。</span><span class="en">Your <mark>cursor</mark><br>has company now.</span></h1>
     <p><span class="zh">選一隻小寵物陪在游標旁邊。你動，牠就追；你停，牠就睡。</span><span class="en">Pick a pet to keep your pointer company. Move, and it runs after you. Stop, and it dozes off.</span></p>
     <div class="get">
       <a class="pill" data-dl="mac" href="#download"><span class="zh">下載 Mac 版</span><span class="en">Download for Mac</span></a>
       <a class="pill pale" data-dl="win" href="#download"><span class="zh">下載 Windows 版</span><span class="en">Download for Windows</span></a>
     </div>
   </div>
-  <div class="gang" id="gang"></div>
+  <div class="desk" id="desk" aria-hidden="true">
+    <div class="pane photos"><div class="bar"><i></i><i></i><i></i><b><span class="zh">照片</span><span class="en">Photos</span></b></div><div class="files"><div class="file-p"><i style="--c:#f4c356"><img src="pets/wuzu-cat.webp" alt="" width="720" height="640"></i><span class="zh">貓.png</span><span class="en">cat.png</span></div><div class="file-p" id=pick><i style="--c:#8dbbf0"><img src="pets/wuzu-duck.webp" alt="" width="720" height="640"></i><span class="zh">鴨子.png</span><span class="en">duck.png</span></div><div class="file-p"><i style="--c:#9ed3c4"><img src="pets/wuzu-bear.webp" alt="" width="720" height="640"></i><span class="zh">熊.png</span><span class="en">bear.png</span></div></div></div>
+    <div class="pane note"><div class="bar"><i></i><i></i><i></i></div><p><span class="zh">要休息一下嗎？</span><span class="en">Time for a break?</span></p><u id="ok"><span class="zh">好</span><span class="en">OK</span></u></div>
+    <div class="icon" id="folder"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M4 10a5 5 0 0 1 5-5h14l6 7h26a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#E5B43A" stroke="#17181d" stroke-width="3" stroke-linejoin="round"/><path d="M4 21h56" stroke="#17181d" stroke-width="3"/></svg><span class="zh">最喜歡</span><span class="en">Favorites</span></div>
+    <div class="icon doc"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M17 3h20l11 11v35H17z" fill="#fff" stroke="#17181d" stroke-width="3" stroke-linejoin="round"/><path d="M24 23h17M24 31h17M24 39h10" stroke="#17181d" stroke-width="3" stroke-linecap="round"/></svg><span class="zh">報告</span><span class="en">Report</span></div>
+  </div>
+  <div class="stage" id="stage" aria-hidden="true"><div class="held" id="held"></div><div class="runner" id="star"><i></i><b></b></div><svg class="arrow" id="arrow" viewBox="-2 -2 15 19"><path d="M1.5 1.8V12.7L4.4 10.1 6.3 14.3 7.9 13.6 6.1 9.400 10 9.200z" fill="#17181d" stroke="#17181d" stroke-width="3.500" stroke-linejoin="round"/><path d="M1.5 1.800V12.700L4.400 10.100 6.300 14.300 7.900 13.600 6.100 9.400 10 9.200z" fill="#fff" stroke="#fff" stroke-width="1.100" stroke-linejoin="round"/></svg></div>
 </header>
 
 <main>
@@ -98,6 +104,7 @@
     </div>
   </div>
   <p class="calm"><span class="zh">免費。不需要任何權限，也不連網。</span><span class="en">Free. No permissions, no network.</span></p>
+  <div class="gang" id="gang"></div>
 </section>
 </main>
 
@@ -139,7 +146,7 @@
   </div>
 </dialog>
 
-<div id="pet" aria-hidden="true"><i></i><b></b></div>
+<div id="pet" class="runner" aria-hidden="true"><i></i><b></b></div>
 <script src="site.js"></script>
 </body>
 </html>

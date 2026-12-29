@@ -89,33 +89,86 @@ $('gang').innerHTML = GANG.filter(g => !narrow || NARROW[g[0]]).map(([id, x, y, 
 $('shelf').innerHTML = PETS.map(([id, zh, en, , wall]) => `<button type="button" data-pet="${id}" aria-pressed="false" style="--c:${wall}"><img src="pets/${id}.webp" alt="" width="720" height="640" loading="lazy">${both(zh, en)}</button>`).join('');
 
 // Whoever is chosen runs after the pointer. The pictures are the app's own, sixteen directions of a run and everything it does when it rests.
-const el = $('pet'), pic = el.firstChild, bubble = el.lastChild;
 const CELL = { w: 240, h: 200, x: 120, y: 148, scale: 62, columns: 16 };
 const CLIP = { run: 0, turn: 128, idle: 144, sit: 152, lie: 160, sleep: 176, swat: 186 };
-const touch = matchMedia('(hover: none)').matches, unit = touch ? 36 : 44, k = unit / CELL.scale;
-let pet, shown = -1, on = !calm, spot = null, pos = null, vel = { x: 0, y: 0 }, face = 135, moving = false, phase = 0, quiet = 0, swat = -1, last = 0, talk = 0;
-pic.style.cssText = `width:${CELL.w * k}px;height:${CELL.h * k}px;left:${-CELL.x * k}px;top:${-CELL.y * k}px`;
+const touch = matchMedia('(hover: none)').matches;
+const turnBy = (a, b) => ((b - a + 540) % 360) - 180;
+const heading = a => Math.round(((a % 360) + 360) % 360 / 22.5) % 16;
+let pet, on = !calm;
 
-function draw(n) {
-  if (n === shown) return;
-  shown = n;
-  pic.style.backgroundPosition = `${-(n % CELL.columns) * CELL.w * k}px ${-Math.floor(n / CELL.columns) * CELL.h * k}px`;
+class Runner {
+  constructor(el, unit) {
+    const k = unit / CELL.scale, pic = el.firstElementChild;
+    Object.assign(this, { el, unit, k, pic, bubble: el.lastElementChild, size: unit / 44, shown: -1, pos: null, vel: { x: 0, y: 0 }, face: 135, moving: false, phase: 0, quiet: 0, hit: -1, talk: 0 });
+    el.style.setProperty('--u', unit);
+    pic.style.cssText = `width:${CELL.w * k}px;height:${CELL.h * k}px;left:${-CELL.x * k}px;top:${-CELL.y * k}px`;
+  }
+  dress(src) {
+    this.pic.style.backgroundImage = `url(${src})`;
+    this.pic.style.backgroundSize = `${CELL.columns * CELL.w * this.k}px auto`;
+  }
+  draw(n) {
+    if (n === this.shown) return;
+    this.shown = n;
+    this.pic.style.backgroundPosition = `${-(n % CELL.columns) * CELL.w * this.k}px ${-Math.floor(n / CELL.columns) * CELL.h * this.k}px`;
+  }
+  say(word, ms = 1300) {
+    this.bubble.textContent = word;
+    this.el.classList.add('talks');
+    clearTimeout(this.talk);
+    this.talk = setTimeout(() => this.el.classList.remove('talks'), ms);
+  }
+  swat() { if (!this.moving) { this.hit = 0; this.quiet = 0; } }
+  beside(spot, width) { return { x: Math.min(width - this.unit * .7, spot.x + pet.home * this.unit), y: spot.y - .07 * this.unit }; }
+  put() { this.el.style.transform = `translate3d(${this.pos.x.toFixed(1)}px,${this.pos.y.toFixed(1)}px,0)`; }
+  step(dt, goal) {
+    const s = this.size, dx = goal.x - this.pos.x, dy = goal.y - this.pos.y, far = Math.hypot(dx, dy), vel = this.vel;
+    if (!this.moving && far > 16 * s) { this.moving = true; this.hit = -1; }
+    if (this.moving) {
+      this.quiet = 0;
+      const want = Math.min(1500 * s, Math.max(120 * s, far * 5.5)), ease = 1 - Math.exp(-dt * 12);
+      vel.x += (dx / (far || 1) * want - vel.x) * ease;
+      vel.y += (dy / (far || 1) * want - vel.y) * ease;
+      const v = Math.hypot(vel.x, vel.y);
+      if (far < Math.max(3, v * dt)) { this.pos = goal; this.vel = { x: 0, y: 0 }; this.moving = false; }
+      else {
+        this.pos = { x: this.pos.x + vel.x * dt, y: this.pos.y + vel.y * dt };
+        if (v > 40 * s) this.face += turnBy(this.face, Math.atan2(vel.y, vel.x) * 180 / Math.PI) * (1 - Math.exp(-dt * 14));
+        this.phase = (this.phase + dt * Math.min(1.5, Math.max(.6, v / 420 / s)) / .38) % 1;
+        this.draw(CLIP.run + heading(this.face) * 8 + Math.floor(this.phase * 8));
+      }
+    } else {
+      const off = turnBy(this.face, 135);
+      if (Math.abs(off) > 8) { this.face += Math.sign(off) * Math.min(Math.abs(off), 520 * dt); this.draw(CLIP.turn + heading(this.face)); }
+      else if (this.hit >= 0) { this.draw(CLIP.swat + Math.floor(this.hit * 20)); this.hit += dt; if (this.hit * 20 >= 9) this.hit = -1; }
+      else {
+        this.quiet += dt;
+        const q = this.quiet;
+        this.draw(q < 3 ? CLIP.idle + Math.floor(q / .3) % 8 : q < 5.2 ? CLIP.sit + Math.min(7, Math.floor((q - 3) * 12))
+          : q < 6.5 ? CLIP.lie + Math.min(15, Math.floor((q - 5.2) * 12)) : CLIP.sleep + Math.floor((q - 6.5) / .3) % 10);
+      }
+    }
+    this.put();
+  }
 }
+
+// One runs across the page beside the visitor's own pointer. The other lives on the desktop at the top, beside a large arrow.
+const small = new Runner($('pet'), touch ? 36 : 44), big = new Runner($('star'), innerWidth > 860 ? 66 : 48);
 function choose(id, says = true) {
   pet = pets[id];
   root.style.setProperty('--wall', pet.wall);
   root.style.setProperty('--floor', pet.floor);
   for (const b of document.querySelectorAll('.shelf button')) b.setAttribute('aria-pressed', b.dataset.pet === id);
   store.set('pet', id);
-  if (calm) return;
   const src = `chase/${id}.webp`, img = new Image();
   img.onload = () => {
     if (pet.id !== id) return;
-    pic.style.backgroundImage = `url(${src})`;
-    pic.style.backgroundSize = `${CELL.columns * CELL.w * k}px auto`;
-    el.style.visibility = on ? 'visible' : 'hidden';
-    quiet = 0;
-    if (says) { bubble.textContent = pet.word; el.classList.add('talks'); clearTimeout(talk); talk = setTimeout(() => el.classList.remove('talks'), 1300); }
+    small.dress(src); big.dress(src);
+    if (innerWidth > 860) { const fine = new Image(); fine.onload = () => { if (pet.id === id) big.dress(fine.src); }; fine.src = `chase/large/${id}.webp`; }  // the same, half as large again
+    big.el.style.visibility = 'visible';
+    small.quiet = 0;
+    show();
+    if (says && !calm) small.say(pet.word);
   };
   img.src = src;
 }
@@ -123,61 +176,130 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pet]
 if (calm) $('rest').hidden = true;
 $('rest').onclick = () => {
   on = !on;
-  el.style.visibility = on ? 'visible' : 'hidden';
+  show();
   $('rest').innerHTML = on ? both('讓牠休息', 'Give it a rest') : both('叫牠回來', 'Call it back');
 };
 
-// With a finger it stays where it was called to, and scrolls away with the page.
-if (touch) el.style.position = 'absolute';
-addEventListener('pointermove', e => { if (!touch && e.pointerType !== 'touch') spot = { x: e.clientX, y: e.clientY }; }, { passive: true });
+// The desktop. An arrow goes about its work by itself, until the visitor's own pointer comes in and is the arrow.
+const hero = $('top'), arrow = $('arrow'), held = $('held'), pick = $('pick');
+const tip = { x: 0, y: 0 };
+let mine = false, seen = true, client = null, spot = null, act = 0, tweens = [];
+const show = () => { small.el.style.visibility = on && !mine && (touch ? !!spot : !!client) ? 'visible' : 'hidden'; };
+const box = e => { const a = e.getBoundingClientRect(), h = hero.getBoundingClientRect(); return { x: a.left - h.left, y: a.top - h.top, w: a.width, h: a.height }; };
+const at_ = (e, x = .5, y = .5) => { const b = box(e); return { x: b.x + b.w * x, y: b.y + b.h * y }; };
+const place = () => {
+  arrow.style.transform = `translate3d(${tip.x.toFixed(1)}px,${tip.y.toFixed(1)}px,0)`;
+  if (held.firstChild) held.style.transform = `translate3d(${(tip.x - held.offsetWidth * .5).toFixed(1)}px,${(tip.y - held.offsetHeight * .45).toFixed(1)}px,0)`;
+};
+const mark = () => [...hero.querySelectorAll('mark')].find(m => m.offsetWidth);
+function tidy() {
+  for (const m of hero.querySelectorAll('mark')) { m.classList.remove('on'); m.style.removeProperty('--picked'); }
+  for (const e of hero.querySelectorAll('.on,.gone,.full')) e.classList.remove('on', 'gone', 'full');
+  held.textContent = ''; held.className = 'held'; arrow.classList.remove('down');
+}
+// Everything in the play happens over some time. Whoever starts a new one leaves the old behind.
+const during = (s, f = () => {}) => { const mineOwn = act; return new Promise(done => tweens.push({ t: 0, s, f, done, act: mineOwn })); };
+function go(to, bend = .12, haste = 1) {
+  const from = { ...tip }, dx = to.x - from.x, dy = to.y - from.y, far = Math.hypot(dx, dy);
+  return during(Math.max(.45, Math.min(1.5, far / (620 * big.size) + .25)) / haste, t => {
+    const e = t * t * (3 - 2 * t), b = Math.sin(Math.PI * e) * bend;
+    tip.x = from.x + dx * e + dy * b; tip.y = from.y + dy * e - dx * b;
+  });
+}
+async function play() {
+  const now = ++act;
+  tweens = [];
+  tidy();
+  const click = async e => { arrow.classList.add('down'); e?.classList.add('on'); big.swat(); await during(.16); arrow.classList.remove('down'); };
+  while (now === act) {
+    // It picks a word of the title,
+    const m = mark();
+    await go(at_(m, .02, .62)); await during(.25);
+    arrow.classList.add('down');
+    const from = at_(m, .02, .62), to = at_(m, 1, .7);
+    m.classList.add('on');
+    await during(.6, t => { tip.x = from.x + (to.x - from.x) * t; tip.y = from.y + (to.y - from.y) * t; m.style.setProperty('--picked', t); });
+    arrow.classList.remove('down'); await during(.7);
+    // drags a picture into the folder,
+    await go(at_(pick, .5, .45), -.15); m.classList.remove('on'); m.style.removeProperty('--picked');
+    await click(pick); await during(.35);
+    held.style.width = pick.offsetWidth + 'px';
+    const copy = pick.cloneNode(true); copy.removeAttribute('id'); copy.classList.remove('on'); held.append(copy);
+    pick.classList.remove('on'); pick.classList.add('gone'); arrow.classList.add('down');
+    await go(at_($('folder'), .5, .4), .16, .8);
+    held.classList.add('in'); $('folder').classList.add('full'); arrow.classList.remove('down');
+    big.say(pet.word); await during(.3);
+    $('folder').classList.remove('full'); held.textContent = ''; held.className = 'held'; await during(.9);
+    // answers a question, where there is room for one,
+    if ($('ok').offsetWidth) { await go(at_($('ok'), .6, .6), -.2); await during(.2); await click($('ok')); await during(.25); $('ok').classList.remove('on'); await during(.5); }
+    // and has a break. So does the pet.
+    pick.classList.remove('gone');
+    const d = box($('desk'));
+    await go({ x: d.x + d.w * (innerWidth > 860 ? .47 : .3), y: d.y + d.h * (innerWidth > 860 ? .62 : .84) }, .2);
+    await during(7.4); big.say('z z z', 2200); await during(2.600);
+  }
+}
+function take(yes) {
+  if (mine === yes) return;
+  mine = yes;
+  hero.classList.toggle('live', yes);
+  if (yes) { act++; tweens = []; tidy(); } else if (!calm) play();
+  if (!yes && client) small.pos = small.beside(client, root.clientWidth);
+  show();
+}
+
+// Where the visitor's pointer is. With a finger the small one stays where it was called to, and scrolls away with the page.
+if (touch) small.el.style.position = 'absolute';
+const over = () => client && !calm && !!document.elementFromPoint(client.x, client.y)?.closest('.hero');
+let first = null;  // a page that opens under a resting pointer is told so at once, which is not a move yet
+addEventListener('pointermove', e => { if (touch || e.pointerType === 'touch') return; first ??= { x: e.clientX, y: e.clientY }; if (!client && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 4) return; client = spot = { x: e.clientX, y: e.clientY }; if (!small.pos) small.pos = small.beside(client, root.clientWidth); take(over()); show(); }, { passive: true });
+addEventListener('scroll', () => { if (client) take(over()); }, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { if (!touch) { client = null; take(false); } });
 addEventListener('pointerdown', e => {
   if (touch || e.pointerType === 'touch') return;
   spot = { x: e.clientX, y: e.clientY };
-  if (!moving) { swat = 0; quiet = 0; }
+  if (mine) { arrow.classList.add('down'); big.swat(); } else small.swat();
 }, { passive: true });
-if (touch) addEventListener('click', e => { if (e.clientX || e.clientY) spot = { x: e.clientX, y: e.clientY + scrollY }; }, { passive: true });
+addEventListener('pointerup', () => { if (mine) arrow.classList.remove('down'); }, { passive: true });
+if (touch) addEventListener('click', e => {
+  if (!(e.clientX || e.clientY) || e.target.closest('.hero')) return;
+  spot = { x: e.clientX, y: e.clientY + scrollY };
+  if (!small.pos) small.pos = { x: spot.x < innerWidth / 2 ? innerWidth + 60 : -60, y: spot.y };
+  show();
+}, { passive: true });
 
-const turnBy = (a, b) => ((b - a + 540) % 360) - 180;
-const heading = a => Math.round(((a % 360) + 360) % 360 / 22.5) % 16;
+let last = 0;
 function step(now) {
   requestAnimationFrame(step);
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
-  if (!on || !pet) return;
-  if (!pos) {  // it waits beside the title until there is something to run after
-    pos = { x: root.clientWidth * (touch ? .8 : .8), y: innerHeight * (touch ? .55 : .4) };
-    if (!spot) spot = { x: pos.x - pet.home * unit, y: pos.y };
-  }
-  const goal = { x: Math.min(root.clientWidth - 30, spot.x + pet.home * unit), y: spot.y - .07 * unit };
-  if (touch && Math.abs(goal.y - pos.y) > innerHeight) pos.y = goal.y + Math.sign(pos.y - goal.y) * innerHeight * .6;
-  const dx = goal.x - pos.x, dy = goal.y - pos.y, far = Math.hypot(dx, dy);
-  if (!moving && far > 16) { moving = true; swat = -1; }
-  if (moving) {
-    quiet = 0;
-    const want = Math.min(1500, Math.max(120, far * 5.5)), ease = 1 - Math.exp(-dt * 12);
-    vel.x += (dx / (far || 1) * want - vel.x) * ease;
-    vel.y += (dy / (far || 1) * want - vel.y) * ease;
-    const v = Math.hypot(vel.x, vel.y);
-    if (far < Math.max(3, v * dt)) { pos = goal; vel = { x: 0, y: 0 }; moving = false; }
-    else {
-      pos = { x: pos.x + vel.x * dt, y: pos.y + vel.y * dt };
-      if (v > 40) face += turnBy(face, Math.atan2(vel.y, vel.x) * 180 / Math.PI) * (1 - Math.exp(-dt * 14));
-      phase = (phase + dt * Math.min(1.5, Math.max(.6, v / 420)) / .38) % 1;
-      draw(CLIP.run + heading(face) * 8 + Math.floor(phase * 8));
+  if (!pet) return;
+  if (seen) {
+    if (mine) { const h = hero.getBoundingClientRect(); tip.x = client.x - h.left; tip.y = client.y - h.top; }
+    else for (const w of [...tweens]) {
+      if (w.act !== act) continue;
+      w.t = Math.min(1, w.t + dt / w.s); w.f(w.t);
+      if (w.t === 1) { tweens = tweens.filter(x => x !== w); w.done(); }
     }
-  } else {
-    const off = turnBy(face, 135);
-    if (Math.abs(off) > 8) { face += Math.sign(off) * Math.min(Math.abs(off), 520 * dt); draw(CLIP.turn + heading(face)); }
-    else if (swat >= 0) { draw(CLIP.swat + Math.floor(swat * 20)); swat += dt; if (swat * 20 >= 9) swat = -1; }
-    else {
-      quiet += dt;
-      const q = quiet;
-      draw(q < 3 ? CLIP.idle + Math.floor(q / .3) % 8 : q < 5.2 ? CLIP.sit + Math.min(7, Math.floor((q - 3) * 12))
-        : q < 6.5 ? CLIP.lie + Math.min(15, Math.floor((q - 5.2) * 12)) : CLIP.sleep + Math.floor((q - 6.5) / .3) % 10);
-    }
+    place();
+    big.step(dt, big.beside(tip, hero.clientWidth));
   }
-  el.style.transform = `translate3d(${pos.x.toFixed(1)}px,${pos.y.toFixed(1)}px,0)`;
+  if (on && spot && small.pos && !mine) {
+    const goal = small.beside(spot, root.clientWidth);
+    if (touch && Math.abs(goal.y - small.pos.y) > innerHeight) small.pos.y = goal.y + Math.sign(small.pos.y - goal.y) * innerHeight * .6;
+    small.step(dt, goal);
+  }
 }
 const saved = store.get('pet');
 choose(pets[saved] ? saved : 'wuzu-tiger', false);
-if (!calm) requestAnimationFrame(t => { last = t; step(t); });
+function begin() {
+  const d = box($('desk'));
+  Object.assign(tip, { x: d.x + d.w * .47, y: d.y + d.h * .5 });
+  big.pos = big.beside(tip, hero.clientWidth);
+  place(); big.put(); big.draw(CLIP.idle);
+}
+begin();
+if (!calm) {
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(hero);
+  requestAnimationFrame(t => { last = t; play(); step(t); });
+} else addEventListener('resize', begin);
