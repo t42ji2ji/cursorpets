@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cursor Pets：陪在游標旁邊的小寵物</title>
+<meta name="description" content="選一隻小寵物，陪在你的游標旁邊。你動，牠就追；你停，牠就睡。Mac 和 Windows 免費下載。">
+<meta property="og:title" content="Cursor Pets">
+<meta property="og:description" content="你的游標，不再是一個人。Mac 和 Windows 免費下載。">
+<meta property="og:url" content="https://cursorpets.dorara.app/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://cursorpets.dorara.app/img/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cursorpets.dorara.app/">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/head.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero" id="top">
+  <nav>
+    <a class="brand" href="#top"><img src="img/icon.png" alt="" width="36" height="36">Cursor Pets</a>
+    <div class="links">
+      <a href="#pets"><span class="zh">寵物</span><span class="en">Pets</span></a>
+      <a href="#dress"><span class="zh">打扮</span><span class="en">Outfits</span></a>
+    </div>
+    <button class="lang" id="lang" type="button"><span class="zh" lang="en">English</span><span class="en" lang="zh-Hant">中文</span></button>
+    <a class="pill small" href="#download"><span class="zh">下載</span><span class="en">Download</span></a>
+  </nav>
+  <div class="say">
+    <h1><span class="zh">你的游標，<br>不再是一個人。</span><span class="en">Your cursor<br>has company now.</span></h1>
+    <p><span class="zh">選一隻小寵物陪在游標旁邊。你動，牠就追；你停，牠就睡。</span><span class="en">Pick a pet to keep your pointer company. Move, and it runs after you. Stop, and it dozes off.</span></p>
+    <div class="get">
+      <a class="pill" data-dl="mac" href="#download"><span class="zh">下載 Mac 版</span><span class="en">Download for Mac</span></a>
+      <a class="pill pale" data-dl="win" href="#download"><span class="zh">下載 Windows 版</span><span class="en">Download for Windows</span></a>
+    </div>
+  </div>
+  <div class="gang" id="gang"></div>
+</header>
+
+<main>
+<section class="answers">
+  <h2><span class="zh">你動一下，牠回你一下。</span><span class="en">Everything you do gets an answer.</span></h2>
+  <div class="tiles">
+    <figure class="wide" style="--c:#7FC8BE"><figcaption><b><span class="zh">點一下</span><span class="en">Click</span></b><span class="zh">牠伸手拍過來</span><span class="en">It swats at your pointer</span></figcaption><img data-move="left" alt="" width="440" height="400"></figure>
+    <figure style="--c:#A9D59A"><figcaption><b><span class="zh">調音量</span><span class="en">Change the volume</span></b><span class="zh">牠也叫一聲</span><span class="en">It speaks up, too</span></figcaption><i class="word">ARF!</i><img data-move="meow" alt="" width="440" height="400"></figure>
+    <figure style="--c:#F2A9BC"><figcaption><b><span class="zh">來回搓</span><span class="en">Rub back and forth</span></b><span class="zh">牠翻肚給你摸</span><span class="en">It rolls over for a belly rub</span></figcaption><img data-move="purr" alt="" width="440" height="400"></figure>
+    <figure style="--c:#9DB7F0"><figcaption><b><span class="zh">一直繞圈</span><span class="en">Go in circles</span></b><span class="zh">牠追到頭暈</span><span class="en">It chases until it is dizzy</span></figcaption><img data-move="spin" alt="" width="440" height="400"></figure>
+    <figure style="--c:#F5CC70"><figcaption><b><span class="zh">休息一下</span><span class="en">Take a break</span></b><span class="zh">牠跟著睡著</span><span class="en">It falls asleep</span></figcaption><i class="zzz">z<i>z</i></i><img data-move="sleep" alt="" width="440" height="400"></figure>
+  </div>
+</section>
+
+<section class="own">
+  <h2><span class="zh">放著不動，<br class="m">牠們做自己的事。</span><span class="en">Left alone, they do their own thing.</span></h2>
+  <div class="acts" id="acts"></div>
+</section>
+
+<section class="all" id="pets">
+  <div class="head">
+    <h2><span class="zh">選一隻，跟你走。</span><span class="en">Pick one to come along.</span></h2>
+    <p><span class="zh">點一下，牠馬上來追你的游標。</span><span class="en">Click one, and it starts chasing your pointer right here.</span> <button type="button" id="rest"><span class="zh">讓牠休息</span><span class="en">Give it a rest</span></button></p>
+  </div>
+  <div class="shelf" id="shelf"></div>
+</section>
+
+<section class="dress" id="dress">
+  <h2><span class="zh">幫牠戴上，幫牠換色。</span><span class="en">Dress it up. Paint it over.</span></h2>
+  <div class="worn">
+    <figure><img src="img/scarf.webp" alt="" width="600" height="560" loading="lazy"><figcaption><span class="zh">圍巾</span><span class="en">Scarf</span></figcaption></figure>
+    <figure><img src="img/snood.webp" alt="" width="600" height="560" loading="lazy"><figcaption><span class="zh">脖圍</span><span class="en">Snood</span></figcaption></figure>
+    <figure><img src="img/cape.webp" alt="" width="600" height="560" loading="lazy"><figcaption><span class="zh">斗篷</span><span class="en">Cape</span></figcaption></figure>
+    <figure><img src="img/bandana.webp" alt="" width="600" height="560" loading="lazy"><figcaption><span class="zh">三角巾</span><span class="en">Bandana</span></figcaption></figure>
+    <figure><img src="img/kerchief.webp" alt="" width="600" height="560" loading="lazy"><figcaption><span class="zh">領巾</span><span class="en">Neckerchief</span></figcaption></figure>
+  </div>
+  <div class="more">
+    <p><span class="zh">九種花紋，兩個顏色都能自己選。毛色、眼睛、耳朵和尾巴的大小也可以調。</span><span class="en">Nine patterns in any two colors. Fur, eyes, ears and tail can be changed as well.</span></p>
+    <div class="marks" id="marks"></div>
+    <p><span class="zh">連游標都能換：圓點、箭頭、甜甜圈、肉球、骨頭、愛心、星星、花。</span><span class="en">Even the pointer: a dot, an arrow, a donut, a paw, a bone, a heart, a star or a flower.</span></p>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <h2><span class="zh">帶一隻回家。</span><span class="en">Take one home.</span></h2>
+  <div class="two">
+    <div>
+      <h3>Mac</h3>
+      <a class="pill" data-dl="mac" href="#"><span class="zh">下載 Mac 版</span><span class="en">Download for Mac</span></a>
+      <p><span class="zh">Apple 晶片（M1 以後）、macOS 14 以上。打開後把 Cursor Pets 拖進「應用程式」。</span><span class="en">Apple silicon (M1 or later), macOS 14 or later. Open it and drag Cursor Pets to Applications.</span></p>
+      <p><span class="zh">按 <kbd>⌃⌥⌘P</kbd> 隨時換回一般游標。</span><span class="en">Press <kbd>⌃⌥⌘P</kbd> to get the normal pointer back at any time.</span></p>
+    </div>
+    <div>
+      <h3>Windows</h3>
+      <a class="pill" id="win" data-dl="win" href="#"><span class="zh">下載 Windows 版</span><span class="en">Download for Windows</span></a>
+      <p data-when="ready"><span class="zh">Windows 10 或 11。第一次安裝會跳出警告，<a href="#windows" data-guide>看怎麼按</a>。</span><span class="en">Windows 10 or 11. The first time, warnings may come up. <a href="#windows" data-guide>See what to click</a>.</span></p>
+      <p data-when="ready"><span class="zh">按 <kbd>Ctrl Alt Win P</kbd> 隨時換回一般游標。</span><span class="en">Press <kbd>Ctrl Alt Win P</kbd> to get the normal pointer back at any time.</span></p>
+      <p data-when="soon" hidden><span class="zh">Windows 10 和 11 的版本正在做最後的檢查，好了就會放在這裡。</span><span class="en">The version for Windows 10 and 11 is going through its last checks. It will be here as soon as it is ready.</span></p>
+    </div>
+  </div>
+  <p class="calm"><span class="zh">免費。不需要任何權限，也不連網。</span><span class="en">Free. No permissions, no network.</span></p>
+</section>
+</main>
+
+<footer>
+  <p><span class="zh">Cursor Pets 以 Leolty 的 <a href="https://github.com/Leolty/purrsor">Purrsor</a>（<a href="LICENSE.txt">MIT 授權</a>）為底，點子和風格來自 bitan paul 的 <a href="https://www.catcursor.space">Cat Cursor</a>。</span><span class="en">Cursor Pets is built on <a href="https://github.com/Leolty/purrsor">Purrsor</a> by Leolty (<a href="LICENSE.txt">MIT License</a>). The idea and the style go back to <a href="https://www.catcursor.space">Cat Cursor</a> by bitan paul.</span></p>
+  <p><a data-dl="all" href="#"><span class="zh">GitHub 上的所有版本</span><span class="en">All versions on GitHub</span></a></p>
+</footer>
+
+<dialog class="guide" id="windows" aria-labelledby="windows-title">
+  <button type="button" class="shut" data-shut aria-label="關閉 Close">✕</button>
+  <div class="scroll" tabindex="0">
+    <h3 id="windows-title"><span class="zh">Windows 可能會先攔你一下</span><span class="en">Windows may stop you first</span></h3>
+    <p><span class="zh">這個安裝檔還沒有數位簽章，所以 Windows 不認識它，會跳出警告。遇到時照著下面按就好。圖是示意圖，實際畫面可能有些不同。</span><span class="en">The installer has no digital signature yet, so Windows does not recognize it and shows warnings. If they come up, here is what to click. These are drawings, and your screen may look a little different.</span></p>
+    <ol>
+      <li>
+        <div class="shot edge" aria-hidden="true"><div class="pop"><b><span class="zh">下載</span><span class="en">Downloads</span></b><div class="row"><i class="file"></i><p><u>···</u><span class="zh">CursorPets-Windows.exe 不常下載。開啟前，請確定您信任 CursorPets-Windows.exe。</span><span class="en">CursorPets-Windows.exe isn't commonly downloaded. Make sure you trust CursorPets-Windows.exe before you open it.</span></p></div></div><div class="menu"><span class="hit"><span class="zh">保留</span><span class="en">Keep</span></span></div></div>
+        <p><span class="zh">在 Edge 的下載清單，按檔案旁的「<b>···</b>」，選「<b>保留</b>」。</span><span class="en">In the downloads list of Edge, click <b>···</b> next to the file and choose <b>Keep</b>.</span></p>
+      </li>
+      <li>
+        <div class="shot edge" aria-hidden="true"><div class="ask"><b><span class="zh">開啟之前，請確定您信任 CursorPets-Windows.exe</span><span class="en">Make sure you trust CursorPets-Windows.exe before you open it</span></b><em><span class="zh">顯示較少項目</span><span class="en">Show less</span></em><span class="hit"><span class="zh">仍要保留</span><span class="en">Keep anyway</span></span></div></div>
+        <p><span class="zh">再按「<b>顯示更多</b>」，選「<b>仍要保留</b>」。有些版本要按「刪除」旁的箭頭才看得到。</span><span class="en">Click <b>Show more</b>, then <b>Keep anyway</b>. In some versions it is behind the arrow next to Delete.</span></p>
+      </li>
+      <li>
+        <div class="shot win" aria-hidden="true"><b><span class="zh">Windows 已保護您的電腦</span><span class="en">Windows protected your PC</span></b><p><span class="zh">Microsoft Defender SmartScreen 已防止某個無法辨識的應用程式啟動。執行此應用程式可能會讓您的電腦暴露在風險中。</span><span class="en">Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</span></p><span class="hit"><span class="zh">其他資訊</span><span class="en">More info</span></span><div class="keys"><s><span class="zh">不要執行</span><span class="en">Don't run</span></s></div></div>
+        <p><span class="zh">打開檔案，出現藍色視窗時按「<b>其他資訊</b>」。</span><span class="en">Open the file. When the blue window appears, click <b>More info</b>.</span></p>
+      </li>
+      <li>
+        <div class="shot win" aria-hidden="true"><b><span class="zh">Windows 已保護您的電腦</span><span class="en">Windows protected your PC</span></b><p><span class="zh">應用程式：CursorPets-Windows.exe</span><span class="en">App: CursorPets-Windows.exe</span></p><div class="keys"><s class="hit"><span class="zh">仍要執行</span><span class="en">Run anyway</span></s><s><span class="zh">不要執行</span><span class="en">Don't run</span></s></div></div>
+        <p><span class="zh">按右下角的「<b>仍要執行</b>」，就會開始安裝。</span><span class="en">Click <b>Run anyway</b> at the bottom, and the installation begins.</span></p>
+      </li>
+    </ol>
+    <p><span class="zh"><b>用 Chrome 下載：</b>如果看到「已封鎖可疑的下載作業」，點開那個檔案，選「下載可疑的檔案」，再從第 3 步開始。</span><span class="en"><b>With Chrome:</b> if it says “Suspicious download blocked”, open that file in the list, choose “Download suspicious file” and go on with step 3.</span></p>
+    <p><span class="zh"><b>找不到「仍要執行」：</b>這台電腦可能開著 Windows 11 的「智慧型應用程式控制」。它會直接擋下沒有簽章的程式，目前沒辦法安裝。</span><span class="en"><b>No “Run anyway”?</b> Smart App Control of Windows 11 may be on. It blocks apps without a signature, so Cursor Pets cannot be installed there for now.</span></p>
+  </div>
+  <div class="go">
+    <p id="after" hidden><span class="zh">下載開始後，照上面的步驟安裝。</span><span class="en">Once the download starts, follow the steps above.</span></p>
+    <a class="pill" id="start" data-dl="win" href="#"><span class="zh">知道了，開始下載</span><span class="en">Got it, download</span></a>
+    <button type="button" class="pill" id="done" data-shut hidden><span class="zh">關閉</span><span class="en">Close</span></button>
+  </div>
+</dialog>
+
+<div id="pet" aria-hidden="true"><i></i><b></b></div>
+<script src="site.js"></script>
+</body>
+</html>
