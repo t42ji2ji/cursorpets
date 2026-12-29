@@ -93,6 +93,8 @@ $('shelf').innerHTML = PETS.map(([id, zh, en, , wall]) => `<button type="button"
 const sheet = (path, scale, w, h, x, y) => ({ path, scale, w, h, x, y, columns: 16 });
 const SHEETS = { light: sheet('chase', 62, 240, 200, 120, 148), phone: sheet('chase/phone', 96, 300, 300, 138, 246), fine: sheet('chase/2x', 128, 400, 400, 184, 328) };
 const CLIP = { run: 0, turn: 128, idle: 144, sit: 152, lie: 160, sleep: 176, swat: 186 };
+// A second sheet, laid out the same: holding on to what is dragged, 16 directions with eight pictures each, and speaking up.
+const ACT = 1000, CALL = ACT + 128;
 const touch = matchMedia('(hover: none)').matches;
 const turnBy = (a, b) => ((b - a + 540) % 360) - 180;
 const heading = a => Math.round(((a % 360) + 360) % 360 / 22.5) % 16;
@@ -100,20 +102,23 @@ let pet, on = !calm;
 
 class Runner {
   constructor(el, unit) {
-    Object.assign(this, { el, unit, pic: el.firstElementChild, bubble: el.lastElementChild, size: unit / 44, shown: -1, pos: null, vel: { x: 0, y: 0 }, face: 135, moving: false, phase: 0, quiet: 0, hit: -1, talk: 0 });
+    Object.assign(this, { el, unit, pic: el.firstElementChild, bubble: el.lastElementChild, size: unit / 44, shown: -1, pos: null, vel: { x: 0, y: 0 }, face: 135, moving: false, phase: 0, quiet: 0, hit: -1, talk: 0, called: -1, held: false, way: { x: 0, y: 0 }, pull: 0, off: { x: 0, y: 0 }, leap: { x: 0, y: 0 }, was: null, act: '' });
     el.style.setProperty('--u', unit);
   }
-  dress(src, cell) {
+  // The second sheet comes later. Until it is there, the pet runs as always.
+  dress(src, cell, act = '') {
     const k = this.k = this.unit / cell.scale, n = Math.max(0, this.shown);
-    this.cell = cell;
-    this.pic.style.cssText = `width:${cell.w * k}px;height:${cell.h * k}px;left:${-cell.x * k}px;top:${-cell.y * k}px;background-image:url(${src});background-size:${cell.columns * cell.w * k}px auto`;
+    this.cell = cell; this.act = act;
+    this.pic.style.cssText = `width:${cell.w * k}px;height:${cell.h * k}px;left:${-cell.x * k}px;top:${-cell.y * k}px;background-image:url(${src})${act && `,url(${act})`};background-size:${cell.columns * cell.w * k}px auto`;
     this.shown = -1; this.draw(n);
   }
   draw(n) {
     if (n === this.shown) return;
     this.shown = n;
     const c = this.cell;
-    if (c) this.pic.style.backgroundPosition = `${-(n % c.columns) * c.w * this.k}px ${-Math.floor(n / c.columns) * c.h * this.k}px`;
+    if (!c) return;
+    const at = m => `${-(m % c.columns) * c.w * this.k}px ${-Math.floor(m / c.columns) * c.h * this.k}px`, away = '-99999px 0';
+    this.pic.style.backgroundPosition = !this.act ? at(n) : n < ACT ? `${at(n)},${away}` : `${away},${at(n - ACT)}`;
   }
   say(word, ms = 1300) {
     this.bubble.textContent = word;
@@ -122,9 +127,37 @@ class Runner {
     this.talk = setTimeout(() => this.el.classList.remove('talks'), ms);
   }
   swat() { if (!this.moving) { this.hit = 0; this.quiet = 0; } }
+  call() { this.say(pet.word); this.quiet = 0; this.hit = -1; if (this.act) { this.called = 0; this.moving = false; this.vel = { x: 0, y: 0 }; } }
+  // Both front paws on what is dragged, and the rest comes after them, as in the app. The faster it goes, the longer the pet gets.
+  hang(dt, tip, reach) {
+    const u = this.unit, s = this.size, was = this.was ?? tip, ease = r => 1 - Math.exp(-dt * r), first = !this.held;
+    if (pet.id === 'wuzu-duck') reach += u * .55;  // it has no paws, so it pulls with its beak
+    this.was = { ...tip };
+    if (dt) for (const k of ['x', 'y']) this.way[k] += ((tip[k] - was[k]) / dt - this.way[k]) * ease(14);
+    const pace = Math.hypot(this.way.x, this.way.y) / s;
+    this.pull += (1 - Math.exp(-pace / 650) - this.pull) * ease(12);
+    if (pace > 40) { const off = turnBy(this.face, Math.atan2(this.way.y, this.way.x) * 180 / Math.PI); this.face += Math.sign(off) * Math.min(Math.abs(off), Math.abs(off) * ease(Math.min(15, 2 + pace / 50))); }
+    this.phase = (this.phase + dt * (1.2 + 3 * Math.min(1, pace / 700))) % 1;
+    const d = heading(this.face), level = this.pull < .15 ? 0 : this.pull < .65 ? 1 : 2, grip = GRIP[pet.id], g = (d * 3 + level) * 2;
+    const a = this.face * Math.PI / 180, at = { x: tip.x - Math.cos(a) * reach, y: tip.y - Math.sin(a) * reach };  // the near edge of a picture
+    const to = { x: -grip[g] / 100 * u, y: -grip[g + 1] / 100 * u };
+    if (first) { this.held = true; this.moving = false; this.called = this.hit = -1; this.off = to; this.leap = { x: this.pos.x - at.x - to.x, y: this.pos.y - at.y - to.y }; }
+    for (const k of ['x', 'y']) { this.off[k] += (to[k] - this.off[k]) * ease(22); this.leap[k] *= Math.exp(-dt * 13); }
+    this.pos = { x: at.x + this.off.x + this.leap.x, y: at.y + this.off.y + this.leap.y };
+    this.draw(ACT + d * 8 + (level === 0 ? 7 : level === 1 ? Math.floor(this.phase * 3) : 3 + Math.floor(this.phase * 4)));
+    this.put();
+  }
+  letGo() { this.held = false; this.was = null; this.way = { x: 0, y: 0 }; this.vel = { x: 0, y: 0 }; this.pull = this.quiet = 0; }
   beside(spot, width) { return { x: Math.min(width - this.unit * .7, spot.x + pet.home * this.unit), y: spot.y - .07 * this.unit }; }
   put() { this.el.style.transform = `translate3d(${this.pos.x.toFixed(1)}px,${this.pos.y.toFixed(1)}px,0)`; }
   step(dt, goal) {
+    if (this.held) this.letGo();
+    if (this.called >= 0) {
+      this.draw(CALL + Math.min(15, Math.floor(this.called * 16)));
+      this.face = 135; this.called += dt;
+      if (this.called >= 1) this.called = -1;
+      return this.put();
+    }
     const s = this.size, dx = goal.x - this.pos.x, dy = goal.y - this.pos.y, far = Math.hypot(dx, dy), vel = this.vel;
     if (!this.moving && far > 16 * s) { this.moving = true; this.hit = -1; }
     if (this.moving) {
@@ -166,7 +199,14 @@ function choose(id, says = true) {
   const wear = (cell, then) => {
     const img = new Image();
     img.src = `${cell.path}/${id}.webp`;
-    img.decode().catch(() => {}).then(() => { if (pet.id === id && img.naturalWidth) { small.dress(img.src, cell); big.dress(img.src, cell); then?.(); } });
+    img.decode().catch(() => {}).then(() => {
+      if (pet.id !== id || !img.naturalWidth) return;
+      small.dress(img.src, cell); big.dress(img.src, cell); then?.();
+      if (then && innerWidth > 860 && devicePixelRatio > 1.2) return;  // finer ones are on their way
+      const more = new Image();
+      more.src = `${cell.path.replace('chase', 'chase/act')}/${id}.webp`;
+      more.decode().catch(() => {}).then(() => { if (pet.id === id && more.naturalWidth) big.dress(img.src, cell, more.src); });
+    });
   };
   wear(innerWidth > 860 ? SHEETS.light : SHEETS.phone, () => {
     big.el.style.visibility = 'visible';
@@ -187,7 +227,7 @@ $('rest').onclick = () => {
 // The desktop. An arrow goes about its work by itself, until the visitor's own pointer comes in and is the arrow.
 const hero = $('top'), arrow = $('arrow'), held = $('held'), pick = $('pick');
 const tip = { x: 0, y: 0 };
-let mine = false, seen = true, client = null, spot = null, act = 0, tweens = [];
+let carried = false, mine = false, seen = true, client = null, spot = null, act = 0, tweens = [];
 const show = () => { small.el.style.visibility = on && !mine && (touch ? !!spot : !!client) ? 'visible' : 'hidden'; };
 const box = e => { const a = e.getBoundingClientRect(), h = hero.getBoundingClientRect(); return { x: a.left - h.left, y: a.top - h.top, w: a.width, h: a.height }; };
 const at_ = (e, x = .5, y = .5) => { const b = box(e); return { x: b.x + b.w * x, y: b.y + b.h * y }; };
@@ -199,7 +239,7 @@ const mark = () => [...hero.querySelectorAll('mark')].find(m => m.offsetWidth);
 function tidy() {
   for (const m of hero.querySelectorAll('mark')) { m.classList.remove('on'); m.style.removeProperty('--picked'); }
   for (const e of hero.querySelectorAll('.on,.gone,.full')) e.classList.remove('on', 'gone', 'full');
-  held.textContent = ''; held.className = 'held'; arrow.classList.remove('down');
+  held.textContent = ''; held.className = 'held'; arrow.classList.remove('down'); carried = false;
   delete $('folder').dataset.n; $('desk').classList.remove('has');
 }
 // Everything in the play happens over some time. Whoever starts a new one leaves the old behind.
@@ -231,10 +271,14 @@ async function play() {
     held.style.width = pick.offsetWidth + 'px';
     const copy = pick.cloneNode(true); copy.removeAttribute('id'); copy.classList.remove('on'); held.append(copy);
     pick.classList.remove('on'); pick.classList.add('gone'); arrow.classList.add('down');
-    await go(at_($('folder'), .5, .4), .16, .8);
+    carried = true;
+    await go(at_($('folder'), .5, .4), .16, .62);
+    carried = false;
     held.classList.add('in'); $('folder').classList.add('full'); $('folder').dataset.n = 1; arrow.classList.remove('down');
     big.say(pet.word); await during(.3);
     $('folder').classList.remove('full'); held.textContent = ''; held.className = 'held'; await during(.9);
+    // turns the volume up, without a sound, as nobody asked for one,
+    await go(at_($('vol'), .55, .4), .2); await during(.45); arrow.classList.add('down'); $('vol').classList.add('on'); turnUp(); big.call(); await during(.2); arrow.classList.remove('down'); $('vol').classList.remove('on'); await during(1.3);
     // answers a question, where there is room for one,
     if ($('ok').offsetWidth) { await go(at_($('ok'), .6, .6), -.2); await during(.2); await click($('ok')); await during(.25); $('ok').classList.remove('on'); await during(.5); }
     // and has a break. So does the pet.
@@ -244,6 +288,20 @@ async function play() {
     await during(7.4); big.say('z z z', 2200); await during(2.600);
   }
 }
+// How it speaks up, in the app's own sounds: how many there are of each. The same one doesn't come twice in a row.
+const CALLS = { 'wuzu-cat': 3, 'wuzu-bear': 2, 'wuzu-wolf': 2, 'wuzu-tiger': 2, 'wuzu-seal': 2, 'wuzu-duck': 4, 'wuzu-mouse': 4, 'wuzu-groundhog': 4, 'wuzu-octopus': 4 };
+let sound = null, before = 0, loud = 1;
+function turnUp() { loud = loud % 3 + 1; $('vol').dataset.loud = loud; }
+function speakUp() {
+  const n = CALLS[pet.id] ?? 3;
+  let k; do k = 1 + Math.floor(Math.random() * n); while (k === before);
+  before = k;
+  sound?.pause();
+  sound = new Audio(`sounds/${pet.id}-${k}.mp3`);
+  sound.play().catch(() => {});
+  turnUp(); big.call();
+}
+$('vol').onclick = speakUp;
 function take(yes) {
   if (mine === yes) return;
   mine = yes;
@@ -263,7 +321,7 @@ document.documentElement.addEventListener('pointerleave', () => { if (!touch) { 
 addEventListener('pointerdown', e => {
   if (touch || e.pointerType === 'touch') return;
   spot = { x: e.clientX, y: e.clientY };
-  if (mine) { arrow.classList.add('down'); if (!e.target.closest('#ok')) big.swat(); } else small.swat();
+  if (mine) { arrow.classList.add('down'); if (!e.target.closest('#ok,#vol')) big.swat(); } else small.swat();
 }, { passive: true });
 addEventListener('pointerup', () => { if (mine) arrow.classList.remove('down'); }, { passive: true });
 if (touch) addEventListener('click', e => {
@@ -284,7 +342,7 @@ let wait = null;
 const forget = () => { clearTimeout(wait?.timer); wait = null; };
 desk.addEventListener('touchmove', e => { if (grip) e.preventDefault(); }, { passive: false });
 desk.addEventListener('pointerdown', e => {
-  const thing = e.target.closest('.file-p,.doc,.bar,#ok,#folder');
+  const thing = e.target.closest('.file-p,.doc,.bar,#ok,#folder,#vol');
   if (calm || e.button || !thing) return;
   if (e.pointerType === 'touch') { forget(); wait = { e, thing, timer: setTimeout(() => { wait = null; grab(e, thing); }, 170) }; }
   else { e.preventDefault(); grab(e, thing); }
@@ -296,7 +354,7 @@ function grab(e, thing) {
   take(true);
   arrow.classList.add('down');
   grip = { thing, id: e.pointerId, x: e.clientX, y: e.clientY, far: false };
-  if (thing.id === 'ok') thing.classList.add('on');
+  if (thing.matches('#ok,#vol')) thing.classList.add('on');
   if (thing.matches('.bar')) { const m = new DOMMatrix(getComputedStyle(thing.parentElement).transform); Object.assign(grip, { dx: m.e, dy: m.f, box: box(thing.parentElement) }); }
 }
 addEventListener('pointermove', e => {
@@ -304,11 +362,12 @@ addEventListener('pointermove', e => {
   client = { x: e.clientX, y: e.clientY };
   const dx = e.clientX - grip.x, dy = e.clientY - grip.y, { thing } = grip;
   if (thing.matches('.bar')) {
+    if (Math.hypot(dx, dy) > 5) carried = true;
     const b = grip.box, x = Math.max(-b.x, Math.min(hero.clientWidth - b.x - b.w, dx)), y = Math.max(70 - b.y, Math.min(hero.clientHeight - b.y - b.h, dy));
     thing.parentElement.style.transform = `translate(${grip.dx + x}px,${grip.dy + y}px)`;
   } else if (thing.matches('.file-p,.doc')) {
     if (!grip.far && Math.hypot(dx, dy) > 5 && !thing.classList.contains('gone')) {
-      grip.far = true;
+      grip.far = carried = true;
       const copy = thing.cloneNode(true); copy.removeAttribute('id'); copy.classList.add('copy');
       held.className = 'held'; held.style.width = thing.offsetWidth + 'px'; held.replaceChildren(copy);
       thing.classList.add('gone');
@@ -321,7 +380,7 @@ function drop(e) {
   if (wait) { const w = wait; forget(); if (e.type === 'pointerup') grab(w.e, w.thing); }  // a tap
   if (!grip || e.pointerId !== grip.id) return;
   const { thing, far } = grip;
-  grip = null;
+  grip = null; carried = false; $('vol').classList.remove('on');
   arrow.classList.remove('down');
   folder.classList.remove('full');
   if (far && e.type === 'pointerup' && near(e)) {
@@ -362,7 +421,7 @@ function step(now) {
       if (w.t === 1) { tweens = tweens.filter(x => x !== w); w.done(); }
     }
     place();
-    big.step(dt, big.beside(tip, hero.clientWidth));
+    if (carried && big.act) big.hang(dt, tip, held.firstChild ? held.offsetWidth * .36 : 0); else big.step(dt, big.beside(tip, hero.clientWidth));
   }
   if (on && spot && small.pos && !mine) {
     const goal = small.beside(spot, root.clientWidth);
