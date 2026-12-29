@@ -89,7 +89,9 @@ $('gang').innerHTML = GANG.filter(g => !narrow || NARROW[g[0]]).map(([id, x, y, 
 $('shelf').innerHTML = PETS.map(([id, zh, en, , wall]) => `<button type="button" data-pet="${id}" aria-pressed="false" style="--c:${wall}"><img src="pets/${id}.webp" alt="" width="720" height="640" loading="lazy">${both(zh, en)}</button>`).join('');
 
 // Whoever is chosen runs after the pointer. The pictures are the app's own, sixteen directions of a run and everything it does when it rests.
-const CELL = { w: 240, h: 200, x: 120, y: 148, scale: 62, columns: 16 };
+// One sheet for phones, a light one to begin with elsewhere, and one for screens with twice the dots.
+const sheet = (path, scale, w, h, x, y) => ({ path, scale, w, h, x, y, columns: 16 });
+const SHEETS = { light: sheet('chase', 62, 240, 200, 120, 148), phone: sheet('chase/phone', 96, 300, 300, 138, 246), fine: sheet('chase/2x', 128, 400, 400, 184, 328) };
 const CLIP = { run: 0, turn: 128, idle: 144, sit: 152, lie: 160, sleep: 176, swat: 186 };
 const touch = matchMedia('(hover: none)').matches;
 const turnBy = (a, b) => ((b - a + 540) % 360) - 180;
@@ -98,19 +100,20 @@ let pet, on = !calm;
 
 class Runner {
   constructor(el, unit) {
-    const k = unit / CELL.scale, pic = el.firstElementChild;
-    Object.assign(this, { el, unit, k, pic, bubble: el.lastElementChild, size: unit / 44, shown: -1, pos: null, vel: { x: 0, y: 0 }, face: 135, moving: false, phase: 0, quiet: 0, hit: -1, talk: 0 });
+    Object.assign(this, { el, unit, pic: el.firstElementChild, bubble: el.lastElementChild, size: unit / 44, shown: -1, pos: null, vel: { x: 0, y: 0 }, face: 135, moving: false, phase: 0, quiet: 0, hit: -1, talk: 0 });
     el.style.setProperty('--u', unit);
-    pic.style.cssText = `width:${CELL.w * k}px;height:${CELL.h * k}px;left:${-CELL.x * k}px;top:${-CELL.y * k}px`;
   }
-  dress(src) {
-    this.pic.style.backgroundImage = `url(${src})`;
-    this.pic.style.backgroundSize = `${CELL.columns * CELL.w * this.k}px auto`;
+  dress(src, cell) {
+    const k = this.k = this.unit / cell.scale, n = Math.max(0, this.shown);
+    this.cell = cell;
+    this.pic.style.cssText = `width:${cell.w * k}px;height:${cell.h * k}px;left:${-cell.x * k}px;top:${-cell.y * k}px;background-image:url(${src});background-size:${cell.columns * cell.w * k}px auto`;
+    this.shown = -1; this.draw(n);
   }
   draw(n) {
     if (n === this.shown) return;
     this.shown = n;
-    this.pic.style.backgroundPosition = `${-(n % CELL.columns) * CELL.w * this.k}px ${-Math.floor(n / CELL.columns) * CELL.h * this.k}px`;
+    const c = this.cell;
+    if (c) this.pic.style.backgroundPosition = `${-(n % c.columns) * c.w * this.k}px ${-Math.floor(n / c.columns) * c.h * this.k}px`;
   }
   say(word, ms = 1300) {
     this.bubble.textContent = word;
@@ -160,17 +163,18 @@ function choose(id, says = true) {
   root.style.setProperty('--floor', pet.floor);
   for (const b of document.querySelectorAll('.shelf button')) b.setAttribute('aria-pressed', b.dataset.pet === id);
   store.set('pet', id);
-  const src = `chase/${id}.webp`, img = new Image();
-  img.onload = () => {
-    if (pet.id !== id) return;
-    small.dress(src); big.dress(src);
-    if (innerWidth > 860) { const fine = new Image(); fine.onload = () => { if (pet.id === id) big.dress(fine.src); }; fine.src = `chase/large/${id}.webp`; }  // the same, half as large again
+  const wear = (cell, then) => {
+    const img = new Image();
+    img.src = `${cell.path}/${id}.webp`;
+    img.decode().catch(() => {}).then(() => { if (pet.id === id && img.naturalWidth) { small.dress(img.src, cell); big.dress(img.src, cell); then?.(); } });
+  };
+  wear(innerWidth > 860 ? SHEETS.light : SHEETS.phone, () => {
     big.el.style.visibility = 'visible';
     small.quiet = 0;
     show();
     if (says && !calm) small.say(pet.word);
-  };
-  img.src = src;
+    if (innerWidth > 860 && devicePixelRatio > 1.2) wear(SHEETS.fine);
+  });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pet]'); if (b) { if (!on) $('rest').click(); choose(b.dataset.pet); } });
 if (calm) $('rest').hidden = true;
@@ -196,6 +200,7 @@ function tidy() {
   for (const m of hero.querySelectorAll('mark')) { m.classList.remove('on'); m.style.removeProperty('--picked'); }
   for (const e of hero.querySelectorAll('.on,.gone,.full')) e.classList.remove('on', 'gone', 'full');
   held.textContent = ''; held.className = 'held'; arrow.classList.remove('down');
+  delete $('folder').dataset.n;
 }
 // Everything in the play happens over some time. Whoever starts a new one leaves the old behind.
 const during = (s, f = () => {}) => { const mineOwn = act; return new Promise(done => tweens.push({ t: 0, s, f, done, act: mineOwn })); };
@@ -227,13 +232,13 @@ async function play() {
     const copy = pick.cloneNode(true); copy.removeAttribute('id'); copy.classList.remove('on'); held.append(copy);
     pick.classList.remove('on'); pick.classList.add('gone'); arrow.classList.add('down');
     await go(at_($('folder'), .5, .4), .16, .8);
-    held.classList.add('in'); $('folder').classList.add('full'); arrow.classList.remove('down');
+    held.classList.add('in'); $('folder').classList.add('full'); $('folder').dataset.n = 1; arrow.classList.remove('down');
     big.say(pet.word); await during(.3);
     $('folder').classList.remove('full'); held.textContent = ''; held.className = 'held'; await during(.9);
     // answers a question, where there is room for one,
     if ($('ok').offsetWidth) { await go(at_($('ok'), .6, .6), -.2); await during(.2); await click($('ok')); await during(.25); $('ok').classList.remove('on'); await during(.5); }
     // and has a break. So does the pet.
-    pick.classList.remove('gone');
+    pick.classList.remove('gone'); delete $('folder').dataset.n;
     const d = box($('desk'));
     await go({ x: d.x + d.w * (innerWidth > 860 ? .47 : .3), y: d.y + d.h * (innerWidth > 860 ? .62 : .84) }, .2);
     await during(7.4); big.say('z z z', 2200); await during(2.600);
@@ -253,12 +258,12 @@ if (touch) small.el.style.position = 'absolute';
 const over = () => client && !calm && !!document.elementFromPoint(client.x, client.y)?.closest('.hero');
 let first = null;  // a page that opens under a resting pointer is told so at once, which is not a move yet
 addEventListener('pointermove', e => { if (touch || e.pointerType === 'touch') return; first ??= { x: e.clientX, y: e.clientY }; if (!client && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 4) return; client = spot = { x: e.clientX, y: e.clientY }; if (!small.pos) small.pos = small.beside(client, root.clientWidth); take(over()); show(); }, { passive: true });
-addEventListener('scroll', () => { if (client) take(over()); }, { passive: true });
+addEventListener('scroll', () => { if (client && !touch) take(over()); }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { if (!touch) { client = null; take(false); } });
 addEventListener('pointerdown', e => {
   if (touch || e.pointerType === 'touch') return;
   spot = { x: e.clientX, y: e.clientY };
-  if (mine) { arrow.classList.add('down'); big.swat(); } else small.swat();
+  if (mine) { arrow.classList.add('down'); if (!e.target.closest('#ok')) big.swat(); } else small.swat();
 }, { passive: true });
 addEventListener('pointerup', () => { if (mine) arrow.classList.remove('down'); }, { passive: true });
 if (touch) addEventListener('click', e => {
@@ -267,6 +272,72 @@ if (touch) addEventListener('click', e => {
   if (!small.pos) small.pos = { x: spot.x < innerWidth / 2 ? innerWidth + 60 : -60, y: spot.y };
   show();
 }, { passive: true });
+
+// The things on the desktop can be used: pictures go into the folder, a click on the folder gives them back, windows move, and OK means a break.
+const desk = $('desk'), folder = $('folder');
+let grip = null, home = 0;
+const count = () => { const n = desk.querySelectorAll('.gone').length; n ? folder.dataset.n = n : delete folder.dataset.n; };
+desk.addEventListener('dragstart', e => e.preventDefault());
+desk.addEventListener('pointerdown', e => {
+  if (calm || e.button) return;
+  const thing = e.target.closest('.file-p,.doc,.bar,#ok,#folder');
+  if (!thing) return;
+  e.preventDefault();
+  clearTimeout(home);
+  client = { x: e.clientX, y: e.clientY };
+  take(true);
+  arrow.classList.add('down');
+  grip = { thing, id: e.pointerId, x: e.clientX, y: e.clientY, far: false };
+  if (thing.id === 'ok') thing.classList.add('on');
+  if (thing.matches('.bar')) { const m = new DOMMatrix(getComputedStyle(thing.parentElement).transform); Object.assign(grip, { dx: m.e, dy: m.f, box: box(thing.parentElement) }); }
+});
+addEventListener('pointermove', e => {
+  if (!grip || e.pointerId !== grip.id) return;
+  client = { x: e.clientX, y: e.clientY };
+  const dx = e.clientX - grip.x, dy = e.clientY - grip.y, { thing } = grip;
+  if (thing.matches('.bar')) {
+    const b = grip.box, x = Math.max(-b.x, Math.min(hero.clientWidth - b.x - b.w, dx)), y = Math.max(70 - b.y, Math.min(hero.clientHeight - b.y - b.h, dy));
+    thing.parentElement.style.transform = `translate(${grip.dx + x}px,${grip.dy + y}px)`;
+  } else if (thing.matches('.file-p,.doc')) {
+    if (!grip.far && Math.hypot(dx, dy) > 5 && !thing.classList.contains('gone')) {
+      grip.far = true;
+      const copy = thing.cloneNode(true); copy.removeAttribute('id'); copy.classList.add('copy');
+      held.className = 'held'; held.style.width = thing.offsetWidth + 'px'; held.replaceChildren(copy);
+      thing.classList.add('gone');
+    }
+    if (grip.far) folder.classList.toggle('full', near(e));
+  }
+}, { passive: true });
+const near = e => { const r = folder.getBoundingClientRect(), m = 26; return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m; };
+function drop(e) {
+  if (!grip || e.pointerId !== grip.id) return;
+  const { thing, far } = grip;
+  grip = null;
+  arrow.classList.remove('down');
+  folder.classList.remove('full');
+  if (far && e.type === 'pointerup' && near(e)) {
+    held.classList.add('in'); big.say(pet.word); count();
+    setTimeout(() => { if (!grip) held.replaceChildren(); }, 260);
+  } else if (far) {  // anywhere else it goes back to where it was
+    const to = thing.getBoundingClientRect(), from = held.getBoundingClientRect(), fly = held.firstChild.cloneNode(true);
+    held.replaceChildren();
+    fly.classList.add('fly'); fly.style.width = thing.offsetWidth + 'px';
+    const h = hero.getBoundingClientRect();
+    $('stage').append(fly);
+    fly.animate([{ transform: `translate(${from.left - h.left}px,${from.top - h.top}px)` }, { transform: `translate(${to.left - h.left}px,${to.top - h.top}px)` }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'both' }).onfinish = () => { fly.remove(); thing.classList.remove('gone'); };
+  } else if (thing.id === 'folder') { for (const f of desk.querySelectorAll('.gone')) f.classList.remove('gone'); count(); }
+  else if (thing.id === 'ok') {
+    thing.classList.remove('on');
+    if (e.type === 'pointerup') {
+      const note = thing.closest('.note');
+      note.classList.add('shut'); setTimeout(() => note.classList.remove('shut'), 7000);
+      if (!big.moving) { big.hit = -1; big.quiet = 5.2; }
+      big.say('z z z', 2200);
+    }
+  }
+  if (touch || e.pointerType === 'touch') home = setTimeout(() => { client = null; take(false); }, 3500);
+}
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
 let last = 0;
 function step(now) {

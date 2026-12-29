@@ -56,6 +56,16 @@ mark.on{color:#fff}
 .icon svg{width:72px;margin:0 auto 4px;display:block}
 .icon.full{transform:scale(1.18)}
 #folder{bottom:44px}.doc{bottom:170px}
+.desk>*{pointer-events:auto}
+.file-p,.doc,.bar,#ok,#folder{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}.desk img{pointer-events:none}
+.icon.gone{opacity:.3}
+.icon[data-n]::after{content:attr(data-n);position:absolute;right:6px;top:0;width:26px;height:26px;border-radius:50%;background:#E8543F;border:2.5px solid var(--ink);color:#fff;font-weight:900;font-size:14px;line-height:21px}
+.note{transition:opacity .2s,scale .2s}.note.shut{opacity:0;scale:.8;pointer-events:none}
+.hero ::selection{background:#2f6fed;color:#fff}
+.fly{position:absolute;left:0;top:0;font:600 14px/1.3 Round,sans-serif}
+.held .icon,.icon.fly{position:static;opacity:1;width:auto}.icon.fly{position:absolute;right:auto;bottom:auto}
+.held .file-p,.fly.file-p{opacity:1}
+.held.in .copy{transform:scale(.1);opacity:0}
 .stage{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 .arrow,.held{position:absolute;left:0;top:0;will-change:transform}
 .arrow{width:calc(var(--a)*15px);height:calc(var(--a)*19px);margin:calc(var(--a)*-2px - 1px) 0 0 calc(var(--a)*-2px - 1px);--a:3.600;filter:drop-shadow(0 4px 5px #17181d40)}
