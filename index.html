@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cursor Pets：陪在游標旁邊的小寵物</title>
-<meta name="description" content="選一隻小寵物，陪在你的游標旁邊。你動，牠就追；你停，牠就睡。Mac 和 Windows 免費下載。">
-<meta property="og:title" content="Cursor Pets">
-<meta property="og:description" content="你的游標，不再是一個人。Mac 和 Windows 免費下載。">
+<title>Cursor Pets：WUZU 陪在你的游標旁邊</title>
+<meta name="description" content="WUZU（wuzu）和 11 隻朋友，陪在你的游標旁邊。你動，牠就追；你停，牠就睡。Mac 和 Windows 免費下載的桌面寵物。">
+<meta property="og:title" content="Cursor Pets：WUZU 陪在你的游標旁邊">
+<meta property="og:description" content="你的游標，不再是一個人。WUZU 和 11 隻朋友，Mac 和 Windows 免費下載。">
 <meta property="og:url" content="https://cursorpets.dorara.app/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://cursorpets.dorara.app/img/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://cursorpets.dorara.app/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Cursor Pets","alternateName":["WUZU Cursor Pets","wuzu 游標寵物"],"description":"WUZU 和 11 隻朋友，陪在你的游標旁邊。","url":"https://cursorpets.dorara.app/","image":"https://cursorpets.dorara.app/img/card.jpg","applicationCategory":"DesktopEnhancementApplication","operatingSystem":"macOS 14, Windows 10, Windows 11","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}}</script>
 <link rel="icon" href="img/icon.png?wuzu">
 <link rel="preload" href="fonts/head.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -24,13 +25,14 @@
     <div class="links">
       <a href="#pets"><span class="zh">寵物</span><span class="en">Pets</span></a>
       <a href="#dress"><span class="zh">打扮</span><span class="en">Outfits</span></a>
+      <a href="https://wuzu.dorara.app/" target="_blank" rel="noopener"><span class="zh">wuzu 日記</span><span class="en">wuzu diary</span></a>
     </div>
     <button class="lang" id="lang" type="button"><span class="zh" lang="en">English</span><span class="en" lang="zh-Hant">中文</span></button>
     <a class="pill small" href="#download"><span class="zh">下載</span><span class="en">Download</span></a>
   </nav>
   <div class="say">
     <h1><span class="zh">你的<mark>游標</mark>，<br>不再是一個人。</span><span class="en">Your <mark>cursor</mark><br>has company now.</span></h1>
-    <p><span class="zh">選一隻小寵物陪在游標旁邊。你動，牠就追；你停，牠就睡。</span><span class="en">Pick a pet to keep your pointer company. Move, and it runs after you. Stop, and it dozes off.</span></p>
+    <p><span class="zh">讓 WUZU 和牠的朋友陪在游標旁邊。你動，牠就追；你停，牠就睡。</span><span class="en">WUZU and friends keep your pointer company. Move, and they run after you. Stop, and they doze off.</span></p>
     <div class="get">
       <a class="pill" data-dl="mac" href="#download"><span class="zh">下載 Mac 版</span><span class="en">Download for Mac</span></a>
       <a class="pill pale" data-dl="win" href="#download"><span class="zh">下載 Windows 版</span><span class="en">Download for Windows</span></a>
@@ -68,7 +70,7 @@
 <section class="all" id="pets">
   <div class="head">
     <h2><span class="zh">選一隻，跟你走。</span><span class="en">Pick one to come along.</span></h2>
-    <p><span class="zh">點一下，牠馬上來追你的游標。</span><span class="en">Click one, and it starts chasing your pointer right here.</span> <button type="button" id="rest"><span class="zh">讓牠休息</span><span class="en">Give it a rest</span></button></p>
+    <p><span class="zh">WUZU 和 11 隻朋友都在這裡。點一下，牠馬上來追你的游標。</span><span class="en">WUZU and 11 friends. Click one, and it starts chasing your pointer right here.</span> <button type="button" id="rest"><span class="zh">讓牠休息</span><span class="en">Give it a rest</span></button></p>
   </div>
   <div class="shelf" id="shelf"></div>
 </section>
@@ -86,6 +88,15 @@
     <p><span class="zh">九種花紋，兩個顏色都能自己選。毛色、眼睛、耳朵和尾巴的大小也可以調。</span><span class="en">Nine patterns in any two colors. Fur, eyes, ears and tail can be changed as well.</span></p>
     <div class="marks" id="marks"></div>
     <p><span class="zh">連游標都能換：圓點、箭頭、甜甜圈、肉球、骨頭、愛心、星星、花。</span><span class="en">Even the pointer: a dot, an arrow, a donut, a paw, a bone, a heart, a star or a flower.</span></p>
+  </div>
+</section>
+
+<section class="diary" id="diary">
+  <img src="pets/wuzu.webp" alt="WUZU" width="720" height="640" loading="lazy">
+  <div>
+    <h2><span class="zh">WUZU 也陪你寫日記。</span><span class="en">WUZU keeps a diary with you, too.</span></h2>
+    <p><span class="zh">像聊天一樣，把今天的事說給牠聽。iPhone 和 Android 都能用。</span><span class="en">Tell it about your day, the way you would chat with a friend. For iPhone and Android.</span></p>
+    <a class="pill" href="https://wuzu.dorara.app/" target="_blank" rel="noopener"><span class="zh">看看 wuzu 日記</span><span class="en">Visit wuzu diary</span></a>
   </div>
 </section>
 
@@ -113,6 +124,7 @@
 
 <footer>
   <p><span class="zh">Cursor Pets 以 Leolty 的 <a href="https://github.com/Leolty/purrsor">Purrsor</a>（<a href="LICENSE.txt">MIT 授權</a>）為底，點子和風格來自 bitan paul 的 <a href="https://www.catcursor.space">Cat Cursor</a>。</span><span class="en">Cursor Pets is built on <a href="https://github.com/Leolty/purrsor">Purrsor</a> by Leolty (<a href="LICENSE.txt">MIT License</a>). The idea and the style go back to <a href="https://www.catcursor.space">Cat Cursor</a> by bitan paul.</span></p>
+  <p><a href="https://wuzu.dorara.app/" target="_blank" rel="noopener"><span class="zh">wuzu 日記</span><span class="en">wuzu diary</span></a></p>
   <p><a data-dl="all" href="#"><span class="zh">GitHub 上的所有版本</span><span class="en">All versions on GitHub</span></a></p>
 </footer>
 

@@ -33,7 +33,7 @@ const store = { get(k) { try { return localStorage.getItem(k) } catch { return n
 function speak(lang) {
   const zh = lang === 'zh';
   root.lang = zh ? 'zh-Hant-TW' : 'en';
-  document.title = zh ? 'Cursor Pets：陪在游標旁邊的小寵物' : 'Cursor Pets: a small pet that chases your pointer';
+  document.title = zh ? 'Cursor Pets：WUZU 陪在你的游標旁邊' : 'Cursor Pets: WUZU chases your pointer';
 }
 speak(store.get('lang') || (/^zh/i.test(navigator.language) ? 'zh' : 'en'));
 $('lang').onclick = () => { const l = root.lang === 'en' ? 'zh' : 'en'; store.set('lang', l); speak(l); };

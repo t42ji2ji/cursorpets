@@ -1,10 +1,11 @@
 # Cursor Pets
 
-選一隻小寵物，陪在你的游標旁邊。你動，牠就追；你停，牠就睡。
-A small pet that chases your pointer, and falls asleep when you stop.
+WUZU 和 11 隻朋友，陪在你的游標旁邊。你動，牠就追；你停，牠就睡。
+WUZU and 11 friends chase your pointer, and fall asleep when you stop.
 
 - 官網 Website: https://cursorpets.dorara.app
 - 下載 Downloads: [Releases](https://github.com/t42ji2ji/cursorpets/releases/latest)
+- wuzu 日記 Diary: https://wuzu.dorara.app
 
 Mac：Apple 晶片（M1 以後）、macOS 14 以上。Windows：Windows 10 或 11。
 
